@@ -1,0 +1,368 @@
+<title>릴레이 출석부</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root {
+    --ground: #F1F3EE;
+    --surface: #FFFFFF;
+    --ink: #1D221C;
+    --muted: #666F63;
+    --line: #D9DDD3;
+    --accent: #F5C518;
+    --accent-ink: #2A2300;
+    --ok: #2F8A4E;
+    --ok-soft: #E3F2E7;
+    --miss: #B4472F;
+    --miss-soft: #F8E6E1;
+    --chat: #B9D0DC;
+    --bubble: #FEE94E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --ground: #151814;
+      --surface: #1F231E;
+      --ink: #EDEFE9;
+      --muted: #9CA597;
+      --line: #343A32;
+      --accent: #F5C518;
+      --accent-ink: #2A2300;
+      --ok: #6FCB8D;
+      --ok-soft: #1F3326;
+      --miss: #EE8B72;
+      --miss-soft: #3A241E;
+      --chat: #2A3A43;
+      --bubble: #E8D340;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #151814;
+    --surface: #1F231E;
+    --ink: #EDEFE9;
+    --muted: #9CA597;
+    --line: #343A32;
+    --accent: #F5C518;
+    --accent-ink: #2A2300;
+    --ok: #6FCB8D;
+    --ok-soft: #1F3326;
+    --miss: #EE8B72;
+    --miss-soft: #3A241E;
+    --chat: #2A3A43;
+    --bubble: #E8D340;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font: 15px/1.55 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    padding-inline: 16px;
+    padding-block: 20px 48px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  header { display: flex; flex-direction: column; gap: 4px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 500; }
+  h1 {
+    font-family: "Black Han Sans", "IBM Plex Sans KR", sans-serif;
+    font-weight: 400; font-size: 34px; line-height: 1.15; margin: 0;
+    text-wrap: balance;
+  }
+  .date-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .date-row input[type="date"] {
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  }
+  .count {
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums;
+    background: var(--accent); color: var(--accent-ink);
+    padding: 3px 10px; border-radius: 999px; font-size: 13px;
+  }
+
+  section { display: flex; flex-direction: column; gap: 10px; }
+  h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin: 0; }
+  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+  .members { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .member {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; cursor: pointer; text-align: left;
+    font: inherit; color: var(--ink); min-height: 48px;
+  }
+  .member:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .member .num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px;
+    width: 24px; height: 24px; border-radius: 50%; flex: none;
+    display: grid; place-items: center;
+    border: 1px dashed var(--line); color: var(--muted);
+  }
+  .member.on { background: var(--ok-soft); border-color: var(--ok); }
+  .member.on .num { background: var(--ok); border: none; color: var(--surface); }
+  .member .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+
+  .chat { background: var(--chat); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .bubble {
+    align-self: flex-end; max-width: 100%;
+    background: var(--bubble); color: #1D1A00; border-radius: 14px 4px 14px 14px;
+    padding: 12px 14px; white-space: pre-wrap; font-size: 14.5px; line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 500; cursor: pointer; border-radius: 10px;
+    padding: 10px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  button.primary { background: var(--ink); color: var(--ground); border-color: var(--ink); flex: 1; }
+  .toast { font-size: 13px; color: var(--ok); min-height: 1.4em; margin: 0; }
+
+  textarea, .names input {
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+
+  .absent { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--miss-soft); color: var(--miss); }
+  .pill.done { background: var(--ok-soft); color: var(--ok); }
+
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  summary { cursor: pointer; font-weight: 500; }
+  .names { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+  .names label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 360px) { .members, .names { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">카톡방 릴레이 출석</span>
+    <h1 id="title">9월 23일 수요일</h1>
+    <div class="date-row">
+      <input type="date" id="date" aria-label="날짜 선택">
+      <span class="count" id="count">0 / 8</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>출석한 순서대로 누르기</h2>
+    <p class="hint">누른 순서가 릴레이 번호가 됩니다. 다시 누르면 취소.</p>
+    <div class="members" id="members"></div>
+  </section>
+
+  <section>
+    <h2>카톡에 붙여넣을 메시지</h2>
+    <div class="chat"><div class="bubble" id="preview"></div></div>
+    <div class="row">
+      <button class="primary" id="copy">메시지 복사</button>
+      <button id="copyAbsent">미출석자 복사</button>
+      <button id="reset">오늘 초기화</button>
+    </div>
+    <p class="toast" id="toast" role="status"></p>
+  </section>
+
+  <section>
+    <h2>카톡 메시지로 자동 체크</h2>
+    <p class="hint">단톡방의 마지막 릴레이 메시지를 복사해서 붙여넣으면 이름을 찾아 출석 처리합니다.</p>
+    <textarea id="paste" placeholder="예)&#10;9/23(수) 출석체크&#10;1. 김민준&#10;2. 이서연&#10;3."></textarea>
+    <div class="row"><button id="parse">붙여넣은 내용으로 체크</button></div>
+  </section>
+
+  <section>
+    <h2>현황</h2>
+    <div class="absent" id="status"></div>
+  </section>
+
+  <details>
+    <summary>회원 이름 바꾸기 (8명)</summary>
+    <div class="names" id="names"></div>
+    <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-top:10px">
+      제목 문구
+      <input id="heading" type="text" style="font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+    </label>
+  </details>
+</div>
+
+<script>
+(function () {
+  var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  var DEFAULT_NAMES = ['김민준', '이서연', '박지호', '최하은', '정도윤', '강수아', '조예준', '윤지우'];
+
+  function load(key, fallback) {
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  var names = load('att.names', DEFAULT_NAMES.slice());
+  var heading = load('att.heading', '출석체크');
+  var records = load('att.records', {});
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var dateEl = document.getElementById('date');
+  dateEl.value = todayStr();
+
+  function parts(s) {
+    var p = s.split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    return { y: p[0], m: p[1], d: p[2], w: DAYS[d.getDay()] };
+  }
+  function order() { return records[dateEl.value] || []; }
+  function setOrder(o) { records[dateEl.value] = o; save('att.records', records); }
+
+  function message() {
+    var p = parts(dateEl.value);
+    var o = order();
+    var lines = ['📅 ' + p.m + '/' + p.d + '(' + p.w + ') ' + heading, ''];
+    for (var i = 0; i < names.length; i++) {
+      lines.push((i + 1) + '. ' + (o[i] !== undefined ? names[o[i]] : ''));
+    }
+    return lines.join('\n').replace(/ +$/gm, '');
+  }
+  function absentList() {
+    var o = order();
+    return names.filter(function (_, i) { return o.indexOf(i) < 0; });
+  }
+
+  function render() {
+    var p = parts(dateEl.value);
+    var o = order();
+    document.getElementById('title').textContent = p.m + '월 ' + p.d + '일 ' + p.w + '요일';
+    document.getElementById('count').textContent = o.length + ' / ' + names.length;
+
+    var box = document.getElementById('members');
+    box.innerHTML = '';
+    names.forEach(function (n, i) {
+      var pos = o.indexOf(i);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'member' + (pos >= 0 ? ' on' : '');
+      b.setAttribute('aria-pressed', pos >= 0);
+      var num = document.createElement('span'); num.className = 'num'; num.textContent = pos >= 0 ? pos + 1 : '';
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = n;
+      b.append(num, nm);
+      b.addEventListener('click', function () { toggle(i); });
+      box.appendChild(b);
+    });
+
+    document.getElementById('preview').textContent = message();
+
+    var st = document.getElementById('status');
+    st.innerHTML = '';
+    var absent = absentList();
+    if (!absent.length) {
+      var all = document.createElement('span'); all.className = 'pill done'; all.textContent = '전원 출석 완료 🎉';
+      st.appendChild(all);
+    } else {
+      absent.forEach(function (n) {
+        var s = document.createElement('span'); s.className = 'pill'; s.textContent = n + ' 미출석';
+        st.appendChild(s);
+      });
+    }
+  }
+
+  function toggle(i) {
+    var o = order().slice();
+    var pos = o.indexOf(i);
+    if (pos >= 0) o.splice(pos, 1); else o.push(i);
+    setOrder(o);
+    render();
+  }
+
+  var toastEl = document.getElementById('toast');
+  var toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.textContent = ''; }, 2500);
+  }
+  function copy(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast(ok ? done : '복사가 막혔어요. 위 메시지를 길게 눌러 직접 복사해 주세요.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(done); }, fallback);
+    } else fallback();
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    copy(message(), '복사했어요. 카톡방에 붙여넣으세요.');
+  });
+  document.getElementById('copyAbsent').addEventListener('click', function () {
+    var a = absentList();
+    var p = parts(dateEl.value);
+    var text = a.length
+      ? p.m + '/' + p.d + ' 아직 출석 안 하신 분: ' + a.join(', ') + ' 🙏'
+      : p.m + '/' + p.d + ' 전원 출석 완료! 🎉';
+    copy(text, '미출석자 안내를 복사했어요.');
+  });
+
+  var resetBtn = document.getElementById('reset');
+  var resetArmed = false;
+  resetBtn.addEventListener('click', function () {
+    if (!resetArmed) {
+      resetArmed = true; resetBtn.textContent = '한 번 더 누르면 초기화';
+      setTimeout(function () { resetArmed = false; resetBtn.textContent = '오늘 초기화'; }, 3000);
+      return;
+    }
+    resetArmed = false; resetBtn.textContent = '오늘 초기화';
+    setOrder([]); render(); toast('이 날짜의 출석을 비웠어요.');
+  });
+
+  document.getElementById('parse').addEventListener('click', function () {
+    var text = document.getElementById('paste').value;
+    if (!text.trim()) { toast('붙여넣은 내용이 없어요.'); return; }
+    // 번호 순서대로 이름을 찾음: "3. 홍길동" 같은 줄의 순서 = 릴레이 순서
+    var found = [];
+    text.split('\n').forEach(function (line) {
+      names.forEach(function (n, i) {
+        if (n && line.indexOf(n) >= 0 && found.indexOf(i) < 0) found.push(i);
+      });
+    });
+    if (!found.length) { toast('회원 이름을 찾지 못했어요. 회원 이름이 맞는지 확인해 주세요.'); return; }
+    setOrder(found);
+    render();
+    toast(found.length + '명 출석 처리했어요.');
+  });
+
+  dateEl.addEventListener('change', function () { if (!dateEl.value) dateEl.value = todayStr(); render(); });
+
+  var namesBox = document.getElementById('names');
+  names.forEach(function (n, i) {
+    var lab = document.createElement('label');
+    lab.textContent = (i + 1) + '번 회원';
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.id = 'name' + i; inp.value = n;
+    inp.addEventListener('input', function () {
+      names[i] = inp.value.trim() || ('회원' + (i + 1));
+      save('att.names', names); render();
+    });
+    lab.appendChild(inp);
+    namesBox.appendChild(lab);
+  });
+  var headingEl = document.getElementById('heading');
+  headingEl.value = heading;
+  headingEl.addEventListener('input', function () {
+    heading = headingEl.value.trim() || '출석체크';
+    save('att.heading', heading); render();
+  });
+
+  // 처음 열었을 때 예시로 3명 출석한 상태를 보여줌 (저장된 기록이 없을 때만)
+  if (!Object.keys(records).length && names.join() === DEFAULT_NAMES.join()) {
+    records[dateEl.value] = [2, 0, 5];
+  }
+  render();
+})();
+</script>
