@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>네잎클로버 영상 편집기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Jua&family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<style>
+/* Layout: sticky preview "card" on the left, numbered steps on the right; one column on phones. Palette taken from the pressed-clover cards: cyanotype blue, paper white, leaf green. */
+:root {
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --surface-2: #f5f8fc;
+  --fg: #18243a;
+  --muted: #5b6a82;
+  --line: #d6deea;
+  --blue: #4a77bd;
+  --blue-soft: #dfe8f6;
+  --leaf: #4d7a36;
+  --leaf-soft: #e3eedb;
+  --danger: #b4403a;
+  --font-display: "Gowun Batang", "Noto Serif KR", serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1521; --surface: #162032; --surface-2: #1b273b; --fg: #e6ecf5; --muted: #9aa8bf;
+    --line: #2a3850; --blue: #7ea4e0; --blue-soft: #22324d; --leaf: #8cbf6a; --leaf-soft: #22331d; --danger: #e07a73;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1521; --surface: #162032; --surface-2: #1b273b; --fg: #e6ecf5; --muted: #9aa8bf;
+  --line: #2a3850; --blue: #7ea4e0; --blue-soft: #22324d; --leaf: #8cbf6a; --leaf-soft: #22331d; --danger: #e07a73;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+header.top .mark { width: 44px; height: 44px; flex: none; }
+header.top h1 { font-family: var(--font-display); font-size: 1.7rem; margin: 0; line-height: 1.2; text-wrap: balance; }
+header.top p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Preview */
+.stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (max-width: 860px) { .stage { position: static; } }
+.screen { background: #0b1320; border-radius: var(--radius); padding: 14px; display: flex; justify-content: center; align-items: center; }
+.screen canvas { display: block; max-width: 100%; max-height: 62vh; width: auto; height: auto; border-radius: 6px; background: #000; }
+.transport { display: flex; align-items: center; gap: 10px; }
+.transport input[type=range] { flex: 1; min-width: 0; accent-color: var(--blue); }
+.time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; min-width: 84px; text-align: right; }
+.hint { color: var(--muted); font-size: .84rem; margin: 0; }
+
+/* Steps */
+.steps { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.step h2 { margin: 0; font-size: 1.02rem; display: flex; align-items: center; gap: 10px; }
+.step h2 .n { width: 26px; height: 26px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: inline-grid; place-items: center; font-size: .85rem; font-weight: 700; flex: none; }
+.step h2 small { font-weight: 400; color: var(--muted); font-size: .82rem; margin-left: auto; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); min-width: 0; }
+input[type=text], textarea, select {
+  font: inherit; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; width: 100%; min-width: 0;
+}
+textarea { resize: vertical; min-height: 70px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .row { grid-template-columns: minmax(0, 1fr); } }
+
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); padding: 9px 14px; }
+button:hover { border-color: var(--blue); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+button.leaf { background: var(--leaf); border-color: var(--leaf); color: #fff; font-weight: 700; }
+button.big { padding: 13px 18px; font-size: 1.02rem; width: 100%; }
+button.icon { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 1.1rem; flex: none; }
+
+/* Upload */
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; color: var(--muted); background: var(--surface-2); cursor: pointer; }
+.drop.over { border-color: var(--blue); background: var(--blue-soft); }
+.drop strong { color: var(--fg); display: block; font-size: 1rem; }
+.thumbs { display: flex; flex-direction: column; gap: 8px; }
+.thumb { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.thumb.dragging { opacity: .4; }
+.thumb.target { border-color: var(--blue); }
+.thumb img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; cursor: grab; }
+.thumb .meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.thumb .meta .sub { display: flex; gap: 8px; align-items: center; font-size: .8rem; color: var(--muted); }
+.thumb .meta .sub select { width: auto; padding: 3px 6px; font-size: .8rem; }
+.thumb .ctl { display: flex; flex-direction: column; gap: 4px; }
+.thumb .ctl button { padding: 2px 8px; font-size: .8rem; }
+.badge { font-size: .72rem; color: var(--blue); background: var(--blue-soft); border-radius: 99px; padding: 2px 8px; }
+
+/* Choice chips */
+.choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.choice { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px; }
+.choice b { font-size: .95rem; }
+.choice span { font-size: .76rem; color: var(--muted); line-height: 1.35; }
+.choice[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { padding: 7px 12px; font-size: .88rem; }
+.seg button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--fg); box-shadow: inset 0 0 0 1px var(--blue); }
+.inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .88rem; }
+.inline input[type=range] { flex: 1; min-width: 120px; accent-color: var(--blue); }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: .88rem; }
+
+/* AI */
+.ai { border-color: var(--leaf); background: linear-gradient(var(--leaf-soft), var(--surface) 70%); }
+.ai h2 .n { background: var(--leaf); color: #fff; }
+.status { font-size: .86rem; color: var(--muted); min-height: 1.3em; }
+.status.err { color: var(--danger); }
+
+/* Export */
+.result { display: flex; flex-direction: column; gap: 10px; }
+.result video { width: 100%; max-height: 50vh; background: #000; border-radius: 10px; }
+.bar { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--leaf); transition: width .2s linear; }
+.tpl { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 99px; padding: 2px 4px 2px 10px; font-size: .84rem; background: var(--surface-2); }
+.tpl .chip button { border: 0; background: none; padding: 2px 6px; font-size: .84rem; }
+details summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" rx="22" fill="#4a77bd"/>
+      <g fill="#5f8f45" stroke="#3f6a2c" stroke-width="1.5">
+        <path id="lf" d="M50 50 C 34 44, 24 30, 34 22 C 42 16, 50 24, 50 32 C 50 24, 58 16, 66 22 C 76 30, 66 44, 50 50 Z" transform="rotate(-45 50 50) translate(0 2)"/>
+        <use href="#lf" transform="rotate(90 50 50)"/><use href="#lf" transform="rotate(180 50 50)"/><use href="#lf" transform="rotate(270 50 50)"/>
+      </g>
+      <path d="M50 52 Q 56 70 64 84" stroke="#3f6a2c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>네잎클로버 영상 편집기</h1>
+      <p>사진 올리고, 테마 고르고, 저장하면 끝. 맛집 · 여행 · 인테리어 블로그용 짧은 영상을 만들어요.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="stage" aria-label="미리보기">
+      <div class="screen"><canvas id="cv" width="720" height="1280"></canvas></div>
+      <div class="transport">
+        <button class="icon primary" id="playBtn" aria-label="재생">▶</button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="재생 위치">
+        <span class="time" id="timeLbl">0.0 / 0.0초</span>
+      </div>
+      <p class="hint" id="sampleHint">지금 보이는 사진 5장은 예시예요. 내 사진을 올리면 바뀝니다.</p>
+    </section>
+
+    <div class="steps">
+      <!-- 1. Photos -->
+      <section class="step">
+        <h2><span class="n">1</span>사진 넣기 <small id="photoCount"></small></h2>
+        <label class="drop" id="drop" for="fileIn">
+          <strong>여기를 눌러 사진 선택</strong>
+          또는 사진을 끌어다 놓으세요 · 여러 장 한 번에 가능
+        </label>
+        <input type="file" id="fileIn" accept="image/*" multiple hidden>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="hint">사진 왼쪽 그림을 끌어서 순서를 바꾸거나 ▲▼ 버튼을 쓰세요.</p>
+      </section>
+
+      <!-- 2. AI -->
+      <section class="step ai" id="aiStep">
+        <h2><span class="n">AI</span>자막 자동 추천</h2>
+        <p class="hint" style="margin:0">Claude가 사진을 보고 제목과 사진별 자막을 써 줘요. 블로그 글을 붙여 넣으면 그 내용을 살려서 씁니다.</p>
+        <label class="f">블로그 글 붙여넣기 (선택)
+          <textarea id="blogText" placeholder="예) 성수동 골목 끝에 있는 작은 파스타집. 트러플 크림 파스타가 18,000원인데 양이 정말 넉넉해요..."></textarea>
+        </label>
+        <button class="leaf" id="aiBtn">사진 보고 자막 만들기</button>
+        <div class="status" id="aiStatus"></div>
+      </section>
+
+      <!-- 3. Theme -->
+      <section class="step">
+        <h2><span class="n">2</span>테마 고르기</h2>
+        <div class="choices" id="themes"></div>
+        <div>
+          <div class="hint" style="margin-bottom:6px">화면 비율</div>
+          <div class="seg" id="ratios"></div>
+        </div>
+        <div>
+          <div class="hint" style="margin-bottom:6px">영상 길이</div>
+          <div class="seg" id="lengths"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="filterOn" checked> 테마 색감 필터 적용</label>
+      </section>
+
+      <!-- 4. Text -->
+      <section class="step">
+        <h2><span class="n">3</span>글자 넣기</h2>
+        <div class="row">
+          <label class="f">오프닝 제목<input type="text" id="title"></label>
+          <label class="f">작은 글씨 (날짜 · 장소)<input type="text" id="subtitle"></label>
+        </div>
+        <div>
+          <div class="hint" style="margin-bottom:6px">글꼴</div>
+          <div class="seg" id="fonts"></div>
+        </div>
+        <details open>
+          <summary>엔딩 카드</summary>
+          <div class="row" style="margin-top:10px">
+            <label class="f">가게 · 장소 이름<input type="text" id="endPlace"></label>
+            <label class="f">위치 · 영업시간 · 가격<input type="text" id="endInfo"></label>
+            <label class="f">마무리 한마디<input type="text" id="endCta"></label>
+            <label class="f">블로그 주소 · 인스타 아이디<input type="text" id="handle"></label>
+          </div>
+        </details>
+      </section>
+
+      <!-- 5. Brand + music -->
+      <section class="step">
+        <h2><span class="n">4</span>브랜드 · 음악</h2>
+        <div class="row">
+          <label class="f">워터마크 글자<input type="text" id="brand"></label>
+          <label class="f">워터마크 위치
+            <select id="wmPos">
+              <option value="tr">오른쪽 위</option><option value="br">오른쪽 아래</option>
+              <option value="tl">왼쪽 위</option><option value="bl">왼쪽 아래</option>
+              <option value="off">넣지 않기</option>
+            </select>
+          </label>
+        </div>
+        <div class="inline">투명도 <input type="range" id="wmOpacity" min="20" max="100" value="85" aria-label="워터마크 투명도">
+          크기 <input type="range" id="wmSize" min="60" max="160" value="100" aria-label="워터마크 크기"></div>
+        <div class="inline">
+          <button id="logoBtn">로고 이미지 올리기</button>
+          <button id="logoClear" hidden>기본 클로버로</button>
+          <input type="file" id="logoIn" accept="image/*" hidden>
+          <span class="hint" id="logoName">기본 네잎클로버 마크 사용 중</span>
+        </div>
+        <div>
+          <div class="hint" style="margin-bottom:6px">배경음악</div>
+          <div class="seg" id="musics"></div>
+        </div>
+        <div class="inline" id="musicUploadRow" hidden>
+          <button id="musicBtn">음악 파일 고르기</button>
+          <input type="file" id="musicIn" accept="audio/*" hidden>
+          <span class="hint" id="musicName">아직 고른 파일이 없어요</span>
+        </div>
+        <div class="inline">볼륨 <input type="range" id="volume" min="0" max="100" value="70" aria-label="음악 볼륨"></div>
+        <p class="hint">기본 음악은 테마마다 이 편집기가 직접 연주해서 저작권 걱정이 없어요. 끝부분은 자동으로 작아집니다.</p>
+      </section>
+
+      <!-- 6. Export -->
+      <section class="step">
+        <h2><span class="n">5</span>영상 저장</h2>
+        <button class="primary big" id="exportBtn">영상 만들기</button>
+        <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+        <div class="status" id="exportStatus">영상 길이만큼 실시간으로 녹화돼요. 녹화 중에는 이 화면을 열어 두세요.</div>
+        <div class="result" id="result" hidden>
+          <video id="outVideo" controls playsinline></video>
+          <button class="leaf big" id="saveBtn">내 기기에 저장</button>
+        </div>
+        <details>
+          <summary>자주 쓰는 설정 저장</summary>
+          <div class="inline" style="margin-top:10px">
+            <input type="text" id="tplName" placeholder="예) 맛집 릴스 기본" style="flex:1;min-width:140px">
+            <button id="tplSave">지금 설정 저장</button>
+          </div>
+          <div class="tpl" id="tplList" style="margin-top:8px"></div>
+          <p class="hint">테마, 비율, 글꼴, 엔딩 카드, 워터마크, 음악 설정이 이 브라우저에 저장돼요. 사진은 저장하지 않아요.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="samples.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+
+/* ---------- Config ---------- */
+const THEMES = {
+  clover:   { name: "네잎클로버", desc: "파란 카드 감성, 브랜드 기본", font: "clean",  tr: 0.7, trans: "fade",  filter: "saturate(1.05) brightness(1.03)" },
+  food:     { name: "맛집",       desc: "빠른 컷 · 줌인 · 따뜻한 색", font: "cute",   tr: 0.3, trans: "punch", filter: "saturate(1.28) contrast(1.06) brightness(1.04) sepia(0.12)" },
+  travel:   { name: "여행",       desc: "시원한 패닝 · 부드러운 전환", font: "clean", tr: 0.8, trans: "fade",  filter: "saturate(1.22) contrast(1.08)" },
+  interior: { name: "인테리어",   desc: "느린 슬라이드 · 밝은 톤",    font: "serif",  tr: 0.9, trans: "slide", filter: "brightness(1.08) saturate(0.88) contrast(0.95)" },
+};
+const RATIOS = { "9:16": [720, 1280, "릴스 · 쇼츠"], "1:1": [1080, 1080, "피드"], "16:9": [1280, 720, "유튜브 · 블로그"] };
+const LENGTHS = { auto: "사진마다 직접", 15: "15초", 30: "30초", 60: "60초" };
+const FONTS = {
+  clean: { name: "깔끔한", family: '"Noto Sans KR"', weight: 700 },
+  cute:  { name: "귀여운", family: '"Jua"', weight: 400 },
+  serif: { name: "감성적인", family: '"Gowun Batang"', weight: 700 },
+  hand:  { name: "손글씨", family: '"Nanum Pen Script"', weight: 400 },
+};
+const MUSICS = { theme: "테마 음악", upload: "내 음악", none: "음악 없음" };
+const INTRO = 2.2, OUTRO = 2.8;
+
+/* ---------- State ---------- */
+const S = {
+  theme: "clover", ratio: "9:16", length: "auto", filterOn: true, font: "clean",
+  title: "No Day But Today", subtitle: "26. 4. 5. 여의도한강공원",
+  endPlace: "네잎클로버", endInfo: "여의도한강공원 · 마곡 메타세쿼이아길에서 찾은 행운",
+  endCta: "더 자세한 이야기는 블로그에서!", handle: "blog.naver.com/내아이디",
+  brand: "네잎클로버", wmPos: "tr", wmOpacity: 85, wmSize: 100,
+  music: "theme", volume: 70,
+};
+let slides = []; // {canvas, thumb, caption, dur, sample}
+let logoImg = null, musicBuf = null;
+const SETTING_KEYS = ["theme","ratio","length","filterOn","font","endPlace","endInfo","endCta","handle","brand","wmPos","wmOpacity","wmSize","music","volume"];
+
+/* ---------- Image loading ---------- */
+function loadImage(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+function toCanvas(im, max) {
+  const k = Math.min(1, max / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round((im.naturalWidth || im.width) * k));
+  c.height = Math.max(1, Math.round((im.naturalHeight || im.height) * k));
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  return c;
+}
+async function addFiles(files) {
+  const imgs = [...files].filter(f => f.type.startsWith("image/"));
+  if (!imgs.length) return;
+  if (slides.length && slides.every(s => s.sample)) slides = [];
+  for (const f of imgs) {
+    const url = URL.createObjectURL(f);
+    try {
+      const im = await loadImage(url);
+      const c = toCanvas(im, 1600);
+      slides.push({ canvas: c, thumb: c.toDataURL("image/jpeg", 0.6), caption: "", dur: 2.5, sample: false });
+    } catch { /* skip unreadable file */ }
+    URL.revokeObjectURL(url);
+  }
+  afterSlidesChange();
+}
+async function loadSamples() {
+  const list = window.CLOVER_SAMPLES || [];
+  for (const s of list) {
+    const im = await loadImage(s.src);
+    const c = toCanvas(im, 1600);
+    slides.push({ canvas: c, thumb: s.src, caption: s.caption, dur: 2.5, sample: true });
+  }
+  afterSlidesChange();
+}
+
+/* ---------- Timeline ---------- */
+function slideDurations() {
+  const n = slides.length;
+  if (!n) return [];
+  if (S.length === "auto") return slides.map(s => s.dur);
+  const each = Math.max(0.8, (Number(S.length) - INTRO - OUTRO) / n);
+  return slides.map(() => each);
+}
+function buildTimeline() {
+  const segs = []; let t = 0;
+  segs.push({ type: "intro", start: t, dur: INTRO }); t += INTRO;
+  slideDurations().forEach((d, i) => { segs.push({ type: "slide", i, start: t, dur: d }); t += d; });
+  segs.push({ type: "outro", start: t, dur: OUTRO }); t += OUTRO;
+  return { segs, total: t };
+}
+let TL = buildTimeline();
+
+/* ---------- Drawing helpers ---------- */
+const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const fontStr = (px, weightOverride) => { const f = FONTS[S.font]; return `${weightOverride || f.weight} ${Math.round(px)}px ${f.family}, "Noto Sans KR", sans-serif`; };
+const U = () => Math.min(cv.width, cv.height) / 100; // 1% of the short side
+
+function drawCover(src, x, y, w, h, scale, px, py) {
+  const sw = src.width, sh = src.height;
+  const k = Math.max(w / sw, h / sh) * scale;
+  const dw = sw * k, dh = sh * k;
+  const ox = x + (w - dw) / 2 + px * (dw - w) / 2;
+  const oy = y + (h - dh) / 2 + py * (dh - h) / 2;
+  ctx.drawImage(src, ox, oy, dw, dh);
+}
+function wrapLines(text, maxW) {
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    const words = para.split(/(\s+)/);
+    let line = "";
+    for (const w of words) {
+      const test = line + w;
+      if (ctx.measureText(test).width <= maxW || !line) { line = test; continue; }
+      if (ctx.measureText(w).width > maxW) { // very long word: break by characters
+        for (const ch of w) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line.trim()); line = ch; } else line += ch; }
+      } else { out.push(line.trim()); line = w.trimStart(); }
+    }
+    if (line.trim()) out.push(line.trim());
+  }
+  return out.slice(0, 4);
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+/* Cyanotype-blue paper, made once per canvas size */
+let blueCache = null;
+function bluePaper() {
+  const key = cv.width + "x" + cv.height;
+  if (blueCache && blueCache.key === key) return blueCache.c;
+  const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
+  const g = c.getContext("2d");
+  const lin = g.createLinearGradient(0, 0, 0, c.height);
+  lin.addColorStop(0, "#5f8ed0"); lin.addColorStop(1, "#4471b8");
+  g.fillStyle = lin; g.fillRect(0, 0, c.width, c.height);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * c.width, y = rnd() * c.height, r = (0.15 + rnd() * 0.35) * Math.max(c.width, c.height);
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    const light = rnd() > 0.5;
+    rg.addColorStop(0, light ? "rgba(190,215,245,0.16)" : "rgba(40,80,150,0.16)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, c.width, c.height);
+  }
+  const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  blueCache = { key, c };
+  return c;
+}
+
+/* Four-leaf clover mark */
+function drawClover(x, y, r, leaf = "#5f8f45", edge = "#3f6a2c") {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = edge; ctx.lineWidth = r * 0.09; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, r * 0.05); ctx.quadraticCurveTo(r * 0.25, r * 0.6, r * 0.6, r * 1.05); ctx.stroke();
+  for (let k = 0; k < 4; k++) {
+    ctx.save(); ctx.rotate(k * Math.PI / 2 - Math.PI / 4);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-r * 0.5, -r * 0.15, -r * 0.75, -r * 0.6, -r * 0.42, -r * 0.88);
+    ctx.bezierCurveTo(-r * 0.2, -r * 1.05, 0, -r * 0.85, 0, -r * 0.62);
+    ctx.bezierCurveTo(0, -r * 0.85, r * 0.2, -r * 1.05, r * 0.42, -r * 0.88);
+    ctx.bezierCurveTo(r * 0.75, -r * 0.6, r * 0.5, -r * 0.15, 0, 0);
+    ctx.fillStyle = leaf; ctx.fill(); ctx.lineWidth = r * 0.04; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ---------- Scene renderers ---------- */
+function motion(i, p) {
+  const dir = i % 2 ? -1 : 1;
+  switch (S.theme) {
+    case "food": return { s: 1.0 + 0.14 * ease(p), x: 0, y: 0 };
+    case "travel": return { s: 1.18, x: dir * (-0.9 + 1.8 * p), y: 0.1 * dir };
+    case "interior": return { s: 1.05 + 0.03 * p, x: 0, y: dir * (-0.4 + 0.8 * p) };
+    default: return { s: 1.02 + 0.06 * p, x: 0, y: 0 };
+  }
+}
+function applyFilter() { ctx.filter = S.filterOn ? THEMES[S.theme].filter : "none"; }
+
+function drawSlide(i, local, dur) {
+  const s = slides[i]; if (!s) return;
+  const W = cv.width, H = cv.height, u = U();
+  const p = clamp(local / dur, 0, 1);
+  const m = motion(i, p);
+  if (S.theme === "clover") {
+    ctx.drawImage(bluePaper(), 0, 0);
+    // photo as a white-bordered card, like the printed clover cards
+    const capSpace = s.caption ? u * 16 : u * 6;
+    const maxW = W * 0.84, maxH = H - capSpace - u * 14;
+    const ar = s.canvas.width / s.canvas.height;
+    let cw = maxW, ch = cw / ar; if (ch > maxH) { ch = maxH; cw = ch * ar; }
+    const cx = W / 2, cy = capSpace + u * 4 + maxH / 2 + u * 2;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(((i % 3) - 1) * 0.022 * (1 - 0.4 * p)); ctx.scale(m.s * 0.97, m.s * 0.97);
+    const b = u * 1.6;
+    ctx.shadowColor = "rgba(10,25,60,0.35)"; ctx.shadowBlur = u * 4; ctx.shadowOffsetY = u * 1.2;
+    ctx.fillStyle = "#fbfcfe"; ctx.fillRect(-cw / 2 - b, -ch / 2 - b, cw + b * 2, ch + b * 2);
+    ctx.shadowColor = "transparent";
+    applyFilter(); ctx.drawImage(s.canvas, -cw / 2, -ch / 2, cw, ch); ctx.filter = "none";
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    applyFilter();
+    drawCover(s.canvas, 0, 0, W, H, m.s, m.x, m.y);
+    ctx.filter = "none";
+    if (S.theme === "interior") { ctx.fillStyle = "rgba(255,250,242,0.06)"; ctx.fillRect(0, 0, W, H); }
+  }
+  if (s.caption) drawCaption(s.caption, local, i);
+}
+
+function drawCaption(text, local, i) {
+  const W = cv.width, H = cv.height, u = U();
+  const inT = clamp(local / 0.45, 0, 1), e = ease(inT);
+  ctx.save();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (S.theme === "clover") {
+    const fs = u * 6.2; ctx.font = fontStr(fs);
+    const lines = wrapLines(text, W * 0.86);
+    ctx.globalAlpha = e; ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(20,40,90,0.35)"; ctx.shadowBlur = u * 1.2;
+    lines.forEach((l, k) => ctx.fillText(l, W / 2, u * 7 + fs * 0.6 + k * fs * 1.25 - (1 - e) * u * 2));
+  } else if (S.theme === "food") {
+    const fs = u * 7.4; ctx.font = fontStr(fs);
+    const lines = wrapLines(text, W * 0.8);
+    const sc = 0.6 + 0.4 * (inT < 1 ? 1 - Math.pow(1 - inT, 3) * Math.cos(inT * 6) : 1);
+    const lh = fs * 1.3, bh = lines.length * lh + u * 3;
+    const by = H - bh - u * 12 - (cv.height > cv.width ? u * 14 : 0);
+    ctx.translate(W / 2, by + bh / 2); ctx.scale(sc, sc); ctx.rotate(-0.025);
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + u * 7;
+    ctx.globalAlpha = clamp(inT * 2, 0, 1);
+    ctx.fillStyle = "#ffd84d"; rr(-bw / 2, -bh / 2, bw, bh, u * 2.4); ctx.fill();
+    ctx.fillStyle = "#2a1a08";
+    lines.forEach((l, k) => ctx.fillText(l, 0, -bh / 2 + u * 1.5 + lh / 2 + k * lh));
+  } else if (S.theme === "travel") {
+    const fs = u * 6.4; ctx.font = fontStr(fs); ctx.textAlign = "left";
+    const lines = wrapLines(text, W * 0.84);
+    const base = H - u * 12 - (cv.height > cv.width ? u * 12 : 0) - (lines.length - 1) * fs * 1.25;
+    ctx.globalAlpha = e; ctx.fillStyle = "#fff";
+    ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = u * 2;
+    lines.forEach((l, k) => ctx.fillText(l, u * 7, base + k * fs * 1.25 + (1 - e) * u * 5));
+    ctx.shadowColor = "transparent"; ctx.fillStyle = "#9fe3ff";
+    ctx.fillRect(u * 7, base - fs * 0.95, u * 10 * e, u * 0.7);
+  } else {
+    const fs = u * 5.2; ctx.font = fontStr(fs);
+    const lines = wrapLines(text, W * 0.8);
+    const lh = fs * 1.45, bh = lines.length * lh + u * 5;
+    const by = H * 0.72 - bh / 2;
+    ctx.globalAlpha = e * 0.55; ctx.fillStyle = "#1b1712"; ctx.fillRect(0, by, W, bh);
+    ctx.globalAlpha = e; ctx.fillStyle = "#fffaf2";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = Math.round(u * 0.3) + "px";
+    lines.forEach((l, k) => ctx.fillText(l, W / 2, by + u * 2.5 + lh / 2 + k * lh));
+  }
+  ctx.restore();
+}
+
+function drawIntro(local) {
+  const W = cv.width, H = cv.height, u = U();
+  const e = ease(clamp(local / 0.8, 0, 1));
+  if (S.theme === "clover" || !slides.length) {
+    ctx.drawImage(bluePaper(), 0, 0);
+    ctx.save(); ctx.globalAlpha = e; drawClover(W / 2, H / 2 + u * 10, u * 13 * (0.9 + 0.1 * e)); ctx.restore();
+  } else {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.filter = "blur(" + Math.round(u * 0.8) + "px) brightness(0.55)" + (S.filterOn ? " " + THEMES[S.theme].filter : "");
+    drawCover(slides[0].canvas, 0, 0, W, H, 1.15 + 0.05 * (local / INTRO), 0, 0);
+    ctx.restore();
+  }
+  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+  ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = u * 1.5;
+  ctx.globalAlpha = e;
+  const cy = S.theme === "clover" ? H / 2 - u * 16 : H / 2;
+  ctx.font = fontStr(u * 4.6, 500);
+  if (S.subtitle) ctx.fillText(S.subtitle, W / 2, cy - u * 9 + (1 - e) * u * 3);
+  const fs = u * (S.theme === "food" ? 10 : 8.4);
+  ctx.font = fontStr(fs);
+  const lines = wrapLines(S.title || "", W * 0.86);
+  lines.forEach((l, k) => ctx.fillText(l, W / 2, cy + u * 2 + k * fs * 1.2 + (1 - e) * u * 5));
+  if (S.theme === "food") { ctx.fillStyle = "#ffd84d"; ctx.fillRect(W / 2 - u * 8 * e, cy + u * 2 + lines.length * fs * 1.2 - fs * 0.3, u * 16 * e, u * 1); }
+  ctx.restore();
+}
+
+function drawOutro(local) {
+  const W = cv.width, H = cv.height, u = U();
+  const e = ease(clamp(local / 0.8, 0, 1));
+  if (S.theme === "clover" || !slides.length) {
+    ctx.drawImage(bluePaper(), 0, 0);
+  } else {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.filter = "blur(" + Math.round(u * 1.2) + "px) brightness(0.4)";
+    drawCover(slides[slides.length - 1].canvas, 0, 0, W, H, 1.2, 0, 0); ctx.restore();
+  }
+  const tall = H > W * 1.2;
+  const cy = H / 2 - (tall ? u * 6 : 0);
+  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = e;
+  if (logoImg) {
+    const lh = u * 16, lw = lh * logoImg.width / logoImg.height;
+    ctx.drawImage(logoImg, W / 2 - lw / 2, cy - u * 30, lw, lh);
+  } else drawClover(W / 2, cy - u * 24, u * 8);
+  ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = u * 1.2;
+  ctx.font = fontStr(u * 8);
+  wrapLines(S.endPlace || "", W * 0.86).slice(0, 2).forEach((l, k) => ctx.fillText(l, W / 2, cy - u * 4 + k * u * 9.5));
+  ctx.font = fontStr(u * 4, 500); ctx.globalAlpha = e * 0.92;
+  const info = wrapLines(S.endInfo || "", W * 0.84).slice(0, 2);
+  info.forEach((l, k) => ctx.fillText(l, W / 2, cy + u * 7 + k * u * 5.6));
+  const y2 = cy + u * 9 + info.length * u * 5.6 + u * 4;
+  if (S.endCta) {
+    ctx.font = fontStr(u * 4.4); ctx.shadowColor = "transparent";
+    const tw = ctx.measureText(S.endCta).width + u * 8, bh = u * 8.5;
+    ctx.globalAlpha = e;
+    ctx.fillStyle = S.theme === "food" ? "#ffd84d" : "#ffffff";
+    rr(W / 2 - tw / 2, y2, tw, bh, bh / 2); ctx.fill();
+    ctx.fillStyle = S.theme === "food" ? "#2a1a08" : "#2f5ea6";
+    ctx.fillText(S.endCta, W / 2, y2 + bh / 2 + u * 0.2);
+  }
+  if (S.handle) {
+    ctx.fillStyle = "#fff"; ctx.globalAlpha = e * 0.85; ctx.font = fontStr(u * 3.6, 500);
+    ctx.fillText(S.handle, W / 2, y2 + u * 15);
+  }
+  ctx.restore();
+}
+
+function drawWatermark() {
+  if (S.wmPos === "off") return;
+  const W = cv.width, H = cv.height, u = U() * S.wmSize / 100;
+  ctx.save(); ctx.globalAlpha = S.wmOpacity / 100;
+  ctx.font = `700 ${Math.round(u * 3.4)}px "Noto Sans KR", sans-serif`;
+  ctx.textBaseline = "middle";
+  const iconW = logoImg ? u * 5.4 * logoImg.width / logoImg.height : u * 5;
+  const tw = S.brand ? ctx.measureText(S.brand).width + u * 1.6 : 0;
+  const bw = iconW + tw + u * 3, bh = u * 7.4, m = U() * 4;
+  const x = S.wmPos.includes("l") ? m : W - m - bw;
+  const y = S.wmPos.includes("t") ? m : H - m - bh;
+  ctx.fillStyle = "rgba(255,255,255,0.88)"; rr(x, y, bw, bh, bh / 2); ctx.fill();
+  if (logoImg) ctx.drawImage(logoImg, x + u * 1.5, y + (bh - u * 5.4) / 2, iconW, u * 5.4);
+  else drawClover(x + u * 1.5 + iconW / 2, y + bh / 2 - u * 0.2, u * 2.1);
+  if (S.brand) { ctx.fillStyle = "#24427a"; ctx.fillText(S.brand, x + u * 1.5 + iconW + u * 1, y + bh / 2 + u * 0.15); }
+  ctx.restore();
+}
+
+function drawSeg(seg, local) {
+  if (seg.type === "intro") drawIntro(local);
+  else if (seg.type === "outro") drawOutro(local);
+  else drawSlide(seg.i, local, seg.dur);
+}
+function renderAt(t) {
+  const W = cv.width, H = cv.height;
+  const segs = TL.segs;
+  let k = segs.findIndex(s => t < s.start + s.dur); if (k < 0) k = segs.length - 1;
+  const seg = segs[k], local = t - seg.start;
+  const th = THEMES[S.theme], tr = Math.min(th.tr, seg.dur * 0.45, k > 0 ? segs[k - 1].dur * 0.45 : 9);
+  ctx.save(); ctx.globalAlpha = 1; ctx.filter = "none";
+  if (k > 0 && local < tr) {
+    const prev = segs[k - 1], p = local / tr, pe = ease(p);
+    if (th.trans === "slide") {
+      ctx.save(); ctx.translate(-pe * W, 0); drawSeg(prev, prev.dur + local); ctx.restore();
+      ctx.save(); ctx.translate((1 - pe) * W, 0); drawSeg(seg, local); ctx.restore();
+    } else if (th.trans === "punch") {
+      if (p < 0.5) { ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(1 + p * 0.25, 1 + p * 0.25); ctx.translate(-W / 2, -H / 2); drawSeg(prev, prev.dur + local); ctx.restore(); }
+      else drawSeg(seg, local);
+      ctx.fillStyle = "#fff"; ctx.globalAlpha = (1 - Math.abs(2 * p - 1)) * 0.75; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    } else {
+      drawSeg(prev, prev.dur + local);
+      ctx.save(); ctx.globalAlpha = pe; drawSeg(seg, local); ctx.restore();
+    }
+  } else drawSeg(seg, local);
+  ctx.restore();
+  drawWatermark();
+}
+
+/* ---------- Music (synthesised per theme, so no licensing issues) ---------- */
+let actx = null, musicGain = null, recDest = null, srcNode = null;
+const synthCache = new Map();
+function audio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = actx.createGain(); musicGain.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+async function synthMusic(theme, dur) {
+  const key = theme + ":" + dur.toFixed(1);
+  if (synthCache.has(key)) return synthCache.get(key);
+  const sr = 44100, len = Math.ceil(dur + 0.5);
+  const oc = new OfflineAudioContext(2, sr * len, sr);
+  const master = oc.createGain(); master.gain.value = 0.5; master.connect(oc.destination);
+  const noise = oc.createBuffer(1, sr, sr); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const note = (f, t, l, type, vol, att = 0.01, dest = master) => {
+    const o = oc.createOscillator(), g = oc.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + l);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + l + 0.05);
+  };
+  const kick = (t, v = 0.7) => { const o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.32); };
+  const hat = (t, v = 0.08) => { const s = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); s.buffer = noise; f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5, 0.06); };
+  const lp = oc.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200; lp.connect(master);
+
+  const P = {
+    food:     { bpm: 112, chords: [[60,64,67],[55,59,62],[57,60,64],[53,57,60]] },
+    travel:   { bpm: 98,  chords: [[62,66,69],[57,61,64],[59,62,66],[55,59,62]] },
+    interior: { bpm: 72,  chords: [[60,64,67,71],[57,60,64,67],[62,65,69,72],[55,59,62,65]] },
+    clover:   { bpm: 84,  chords: [[65,69,72],[60,64,67],[62,65,69],[58,62,65]] },
+  }[theme];
+  const beat = 60 / P.bpm, bar = beat * 4;
+  for (let b = 0, t0 = 0; t0 < len; b++, t0 += bar) {
+    const ch = P.chords[b % 4];
+    if (theme === "food") {
+      for (let q = 0; q < 4; q++) { kick(t0 + q * beat, 0.55); hat(t0 + q * beat + beat / 2, 0.07); note(mtof(ch[0] - 24), t0 + q * beat, beat * 0.9, "triangle", 0.28); }
+      for (let e = 0; e < 8; e++) if (e % 2) ch.forEach(m => note(mtof(m + 12), t0 + e * beat / 2, 0.22, "square", 0.025, 0.005, lp));
+      [0, 3, 6].forEach((e, j) => note(mtof(ch[(j + b) % 3] + 24), t0 + e * beat / 2, 0.3, "triangle", 0.05));
+    } else if (theme === "travel") {
+      ch.forEach(m => note(mtof(m), t0, bar * 1.05, "sawtooth", 0.022, 0.4, lp));
+      for (let e = 0; e < 8; e++) note(mtof(ch[e % 3] + (e > 3 ? 24 : 12)), t0 + e * beat / 2, 0.4, "triangle", 0.06);
+      kick(t0, 0.45); kick(t0 + 2 * beat, 0.4); for (let e = 0; e < 8; e++) hat(t0 + e * beat / 2, e % 2 ? 0.05 : 0.025);
+      note(mtof(ch[0] - 24), t0, bar * 0.95, "sine", 0.22, 0.05);
+    } else if (theme === "interior") {
+      ch.forEach((m, j) => note(mtof(m), t0 + j * 0.03, bar * 0.9, "sine", 0.07, 0.02));
+      note(mtof(ch[0] - 24), t0, bar, "sine", 0.2, 0.05);
+      [1.5, 2.5, 3.5].forEach((x, j) => note(mtof(ch[(j + 1) % ch.length] + 12), t0 + x * beat, beat * 1.4, "sine", 0.05, 0.01));
+      for (let q = 0; q < 4; q++) hat(t0 + q * beat + beat / 2, 0.02);
+    } else {
+      ch.forEach(m => note(mtof(m), t0, bar * 1.05, "triangle", 0.03, 0.5, lp));
+      const arp = [0, 1, 2, 1, 2, 0, 1, 2];
+      arp.forEach((a, e) => note(mtof(ch[a] + 24), t0 + e * beat / 2, 0.7, "sine", 0.07, 0.003));
+      note(mtof(ch[0] - 12), t0, bar, "sine", 0.12, 0.08);
+    }
+  }
+  const buf = await oc.startRendering();
+  synthCache.set(key, buf);
+  return buf;
+}
+async function currentMusic() {
+  if (S.music === "none") return null;
+  if (S.music === "upload") return musicBuf;
+  return synthMusic(S.theme, TL.total);
+}
+function stopMusic() { if (srcNode) { try { srcNode.stop(); } catch {} srcNode.disconnect(); srcNode = null; } }
+async function startMusic(offset) {
+  stopMusic();
+  const buf = await currentMusic(); if (!buf) return;
+  const ac = audio();
+  srcNode = ac.createBufferSource(); srcNode.buffer = buf; srcNode.loop = S.music === "upload" && buf.duration < TL.total;
+  srcNode.connect(musicGain);
+  const vol = S.volume / 100, now = ac.currentTime, left = TL.total - offset;
+  musicGain.gain.cancelScheduledValues(now);
+  musicGain.gain.setValueAtTime(offset < 0.05 ? 0 : vol, now);
+  if (offset < 0.05) musicGain.gain.linearRampToValueAtTime(vol, now + 0.4);
+  const fadeStart = Math.max(0, left - 1.8);
+  musicGain.gain.setValueAtTime(vol, now + fadeStart);
+  musicGain.gain.linearRampToValueAtTime(0, now + left);
+  srcNode.start(now, srcNode.loop ? offset % buf.duration : Math.min(offset, buf.duration - 0.01));
+}
+
+/* ---------- Playback ---------- */
+const P = { playing: false, t0: 0, offset: 0, raf: 0, recording: false, onEnd: null };
+function curTime() { return P.playing ? Math.min(TL.total, P.offset + (performance.now() - P.t0) / 1000) : P.offset; }
+function tick() {
+  const t = curTime();
+  renderAt(t); updateTransport(t);
+  if (P.playing && t >= TL.total) { pause(); P.offset = P.recording ? TL.total : 0; if (P.onEnd) { const f = P.onEnd; P.onEnd = null; f(); } return; }
+  if (P.playing) P.raf = requestAnimationFrame(tick);
+}
+async function play(from) {
+  if (!slides.length) return;
+  P.offset = from ?? (P.offset >= TL.total - 0.05 ? 0 : P.offset);
+  audio();
+  await startMusic(P.offset);
+  P.playing = true; P.t0 = performance.now();
+  $("playBtn").textContent = "❚❚"; $("playBtn").setAttribute("aria-label", "일시정지");
+  cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(tick);
+}
+function pause() {
+  if (P.playing) P.offset = curTime();
+  P.playing = false; cancelAnimationFrame(P.raf); stopMusic();
+  $("playBtn").textContent = "▶"; $("playBtn").setAttribute("aria-label", "재생");
+}
+function updateTransport(t) {
+  $("scrub").value = Math.round(t / TL.total * 1000);
+  $("timeLbl").textContent = `${t.toFixed(1)} / ${TL.total.toFixed(1)}초`;
+}
+function redraw() { if (!P.playing) { renderAt(P.offset); updateTransport(P.offset); } queueGlyphs(); }
+
+/* Korean web fonts arrive in chunks; canvas text does not request them, so ask for every character on screen. */
+let glyphKey = "", glyphTimer = 0;
+function allText() { return [S.title, S.subtitle, S.endPlace, S.endInfo, S.endCta, S.handle, S.brand, ...slides.map(s => s.caption)].join(" ") + " 0123456789"; }
+function ensureGlyphs() {
+  const f = FONTS[S.font], text = allText(), key = S.font + "|" + text;
+  if (key === glyphKey) return Promise.resolve();
+  glyphKey = key;
+  const loads = [400, 500, 700].map(w => document.fonts.load(`${w === 700 ? f.weight : w} 40px ${f.family}`, text));
+  loads.push(document.fonts.load(`700 40px "Noto Sans KR"`, text));
+  return Promise.all(loads).catch(() => {}).then(() => { if (!P.playing) { renderAt(P.offset); updateTransport(P.offset); } });
+}
+function queueGlyphs() { clearTimeout(glyphTimer); glyphTimer = setTimeout(ensureGlyphs, 120); }
+
+/* ---------- UI: photos ---------- */
+function afterSlidesChange() {
+  TL = buildTimeline();
+  P.offset = Math.min(P.offset, TL.total);
+  renderThumbs(); redraw();
+  $("photoCount").textContent = slides.length ? `${slides.length}장 · ${TL.total.toFixed(0)}초` : "";
+  $("sampleHint").hidden = !slides.some(s => s.sample);
+}
+let dragFrom = -1;
+function renderThumbs() {
+  const box = $("thumbs"); box.textContent = "";
+  slides.forEach((s, i) => {
+    const row = document.createElement("div"); row.className = "thumb";
+    const img = document.createElement("img"); img.src = s.thumb; img.alt = `${i + 1}번 사진`; img.draggable = true;
+    row.addEventListener("dragstart", (e) => { dragFrom = i; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
+    row.addEventListener("dragend", () => row.classList.remove("dragging"));
+    row.addEventListener("dragover", (e) => { if (dragFrom < 0) return; e.preventDefault(); row.classList.add("target"); });
+    row.addEventListener("dragleave", () => row.classList.remove("target"));
+    row.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); row.classList.remove("target"); if (dragFrom >= 0 && dragFrom !== i) { const [m] = slides.splice(dragFrom, 1); slides.splice(i, 0, m); afterSlidesChange(); } dragFrom = -1; });
+    const meta = document.createElement("div"); meta.className = "meta";
+    const cap = document.createElement("input"); cap.type = "text"; cap.id = "cap" + i; cap.value = s.caption; cap.placeholder = "자막 (예: 꾸덕한 크림 파스타 18,000원)";
+    cap.setAttribute("aria-label", `${i + 1}번 사진 자막`);
+    cap.addEventListener("input", () => { s.caption = cap.value; seekToSlide(i); queueGlyphs(); });
+    const sub = document.createElement("div"); sub.className = "sub";
+    const num = document.createElement("span"); num.className = "badge"; num.textContent = `${i + 1}`;
+    sub.append(num);
+    if (S.length === "auto") {
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", `${i + 1}번 사진 길이`);
+      [1.5, 2, 2.5, 3, 4, 5].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v + "초"; if (v === s.dur) o.selected = true; sel.append(o); });
+      sel.addEventListener("change", () => { s.dur = Number(sel.value); afterSlidesChange(); });
+      sub.append(sel);
+    } else { const x = document.createElement("span"); x.textContent = slideDurations()[i].toFixed(1) + "초 (자동)"; sub.append(x); }
+    if (s.sample) { const x = document.createElement("span"); x.textContent = "예시"; sub.append(x); }
+    meta.append(cap, sub);
+    const ctl = document.createElement("div"); ctl.className = "ctl";
+    const mk = (label, aria, fn, dis) => { const b = document.createElement("button"); b.textContent = label; b.setAttribute("aria-label", aria); b.disabled = !!dis; b.onclick = fn; return b; };
+    ctl.append(
+      mk("▲", "위로", () => { [slides[i - 1], slides[i]] = [slides[i], slides[i - 1]]; afterSlidesChange(); }, i === 0),
+      mk("▼", "아래로", () => { [slides[i + 1], slides[i]] = [slides[i], slides[i + 1]]; afterSlidesChange(); }, i === slides.length - 1),
+      mk("✕", "삭제", () => { slides.splice(i, 1); afterSlidesChange(); }),
+    );
+    row.append(img, meta, ctl); box.append(row);
+  });
+}
+function seekToSlide(i) {
+  const seg = TL.segs.find(s => s.type === "slide" && s.i === i);
+  if (seg && !P.playing) { P.offset = seg.start + Math.min(seg.dur * 0.6, seg.dur - 0.05); redraw(); }
+}
+const drop = $("drop");
+$("fileIn").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, (e) => { if (e.dataTransfer?.types?.includes("Files")) { e.preventDefault(); drop.classList.add("over"); } }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+document.addEventListener("dragover", (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); });
+document.addEventListener("drop", (e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+
+/* ---------- UI: chips ---------- */
+function chipGroup(boxId, options, key, render, onChange) {
+  const box = $(boxId); box.textContent = "";
+  for (const [val, info] of Object.entries(options)) {
+    const b = document.createElement("button"); b.type = "button";
+    render(b, val, info);
+    b.setAttribute("aria-pressed", String(String(S[key]) === val));
+    b.onclick = () => { S[key] = val; [...box.children].forEach(c => c.setAttribute("aria-pressed", String(c === b))); onChange && onChange(val); persistDraft(); };
+    box.append(b);
+  }
+}
+function buildChips() {
+  chipGroup("themes", THEMES, "theme", (b, v, t) => { b.className = "choice"; b.innerHTML = `<b></b><span></span>`; b.children[0].textContent = t.name; b.children[1].textContent = t.desc; },
+    (v) => { S.font = THEMES[v].font; buildFontChips(); afterSlidesChange(); });
+  chipGroup("ratios", RATIOS, "ratio", (b, v, r) => { b.textContent = `${v} ${r[2]}`; }, setRatio);
+  chipGroup("lengths", LENGTHS, "length", (b, v, l) => { b.textContent = l; }, afterSlidesChange);
+  chipGroup("musics", MUSICS, "music", (b, v, l) => { b.textContent = l; }, () => { $("musicUploadRow").hidden = S.music !== "upload"; if (P.playing) startMusic(curTime()); });
+  buildFontChips();
+}
+function buildFontChips() {
+  chipGroup("fonts", FONTS, "font", (b, v, f) => { b.textContent = f.name; b.style.fontFamily = f.family; }, redraw);
+}
+function setRatio() {
+  const [w, h] = RATIOS[S.ratio]; cv.width = w; cv.height = h; redraw();
+}
+
+/* ---------- UI: text + brand fields ---------- */
+const FIELDS = ["title", "subtitle", "endPlace", "endInfo", "endCta", "handle", "brand"];
+function bindFields() {
+  FIELDS.forEach(k => { const el = $(k); el.value = S[k]; el.addEventListener("input", () => { S[k] = el.value; persistDraft();
+    if (!P.playing) { if (k === "title" || k === "subtitle") P.offset = 1.2; else if (k.startsWith("end") || k === "handle") P.offset = TL.total - 0.6; redraw(); } }); });
+  $("wmPos").value = S.wmPos; $("wmPos").onchange = (e) => { S.wmPos = e.target.value; persistDraft(); redraw(); };
+  ["wmOpacity", "wmSize", "volume"].forEach(k => { $(k).value = S[k]; $(k).addEventListener("input", (e) => { S[k] = Number(e.target.value); persistDraft(); redraw();
+    if (k === "volume" && musicGain && P.playing) musicGain.gain.setValueAtTime(S.volume / 100, actx.currentTime); }); });
+  $("filterOn").checked = S.filterOn; $("filterOn").onchange = (e) => { S.filterOn = e.target.checked; persistDraft(); redraw(); };
+  $("logoBtn").onclick = () => $("logoIn").click();
+  $("logoIn").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
+    try { logoImg = toCanvas(await loadImage(url), 400); $("logoName").textContent = f.name; $("logoClear").hidden = false; } catch { $("logoName").textContent = "이 이미지는 열 수 없어요. PNG나 JPG로 올려 주세요."; }
+    URL.revokeObjectURL(url); redraw(); e.target.value = ""; };
+  $("logoClear").onclick = () => { logoImg = null; $("logoClear").hidden = true; $("logoName").textContent = "기본 네잎클로버 마크 사용 중"; redraw(); };
+  $("musicBtn").onclick = () => $("musicIn").click();
+  $("musicIn").onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+    $("musicName").textContent = "불러오는 중...";
+    try { const ab = await f.arrayBuffer(); musicBuf = await new Promise((res, rej) => audio().decodeAudioData(ab, res, rej)); $("musicName").textContent = `${f.name} (${musicBuf.duration.toFixed(0)}초)`; if (P.playing) startMusic(curTime()); }
+    catch { musicBuf = null; $("musicName").textContent = "이 파일은 재생할 수 없어요. MP3나 M4A 파일을 골라 주세요."; }
+    e.target.value = ""; };
+}
+
+/* ---------- Transport ---------- */
+$("playBtn").onclick = () => { if (P.recording) return; P.playing ? pause() : play(); };
+$("scrub").addEventListener("input", (e) => { if (P.recording) return; const t = e.target.value / 1000 * TL.total; if (P.playing) { pause(); P.offset = t; play(t); } else { P.offset = t; redraw(); } });
+
+/* ---------- Export ---------- */
+let outBlob = null, outExt = "mp4", downloads = null;
+function pickMime() {
+  const c = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+}
+$("exportBtn").onclick = async () => {
+  if (!slides.length) { $("exportStatus").textContent = "먼저 사진을 넣어 주세요."; return; }
+  if (!window.MediaRecorder || !cv.captureStream) { $("exportStatus").textContent = "이 브라우저는 영상 녹화를 지원하지 않아요. 크롬이나 사파리 최신 버전에서 열어 주세요."; return; }
+  pause();
+  const btn = $("exportBtn"); btn.disabled = true; $("playBtn").disabled = true;
+  $("result").hidden = true; $("bar").hidden = false; $("barFill").style.width = "0%";
+  $("exportStatus").classList.remove("err");
+  $("exportStatus").textContent = "녹화 준비 중...";
+  const ac = audio();
+  await ensureGlyphs(); await document.fonts.ready;
+  const vStream = cv.captureStream(30);
+  const tracks = [...vStream.getVideoTracks()];
+  const buf = await currentMusic();
+  if (buf) { recDest = ac.createMediaStreamDestination(); musicGain.connect(recDest); tracks.push(...recDest.stream.getAudioTracks()); }
+  const mime = pickMime();
+  outExt = mime.includes("mp4") ? "mp4" : "webm";
+  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime || undefined, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000 });
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+  const prog = setInterval(() => { const t = curTime(); $("barFill").style.width = (t / TL.total * 100).toFixed(1) + "%"; $("exportStatus").textContent = `녹화 중... ${t.toFixed(0)} / ${TL.total.toFixed(0)}초 · 화면을 닫거나 다른 탭으로 옮기지 마세요`; }, 250);
+  P.recording = true;
+  renderAt(0);
+  rec.start(500);
+  P.onEnd = () => setTimeout(() => rec.state !== "inactive" && rec.stop(), 250);
+  await play(0);
+  await done;
+  clearInterval(prog); P.recording = false; P.offset = 0;
+  if (recDest) { try { musicGain.disconnect(recDest); } catch {} recDest = null; }
+  vStream.getTracks().forEach(t => t.stop());
+  outBlob = new Blob(chunks, { type: mime || "video/webm" });
+  $("barFill").style.width = "100%";
+  const v = $("outVideo"); if (v.src) URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(outBlob);
+  $("result").hidden = false;
+  $("exportStatus").textContent = `완성! ${(outBlob.size / 1048576).toFixed(1)}MB · ${outExt.toUpperCase()} 파일` + (outExt === "webm" ? " · 인스타에 올릴 땐 크롬 최신판이나 사파리에서 만들면 MP4로 저장돼요." : "");
+  btn.disabled = false; $("playBtn").disabled = false; btn.textContent = "다시 만들기";
+  redraw();
+};
+$("saveBtn").onclick = async () => {
+  if (!outBlob) return;
+  const name = `클로버_${THEMES[S.theme].name}_${S.ratio.replace(":", "x")}.${outExt}`;
+  if (downloads) {
+    try { await downloads.save({ filename: name, data: outBlob }); $("exportStatus").textContent = "저장했어요: " + name; }
+    catch (e) { $("exportStatus").textContent = e && e.code === "cancelled" ? "저장을 취소했어요." : (e && e.code === "host_unavailable" ? "이 앱에서는 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요." : "저장하지 못했어요. 위 영상을 길게 눌러 저장해 보세요."); }
+    return;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(outBlob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+
+/* ---------- AI captions ---------- */
+let sample = null, imgLimits = null;
+function thumbBlob(c, max = 640, maxBytes = Infinity) {
+  return new Promise((res) => { const t = toCanvas(c, max); t.toBlob(b => res(b), "image/jpeg", 0.72); });
+}
+const AI_ERR = {
+  not_granted: "Claude 사용을 허락하지 않아서 자막을 만들 수 없어요.",
+  rate_limited: "요청이 많아요. 잠시 뒤에 다시 눌러 주세요.",
+  invalid_json: "답을 읽지 못했어요. 한 번 더 눌러 주세요.",
+  images_unavailable: "이 화면에서는 사진을 Claude에게 보낼 수 없어요.",
+  image_rejected: "사진 하나가 너무 크거나 형식이 맞지 않아요.",
+};
+$("aiBtn").onclick = async () => {
+  if (!sample || !slides.length) return;
+  const st = $("aiStatus"); st.classList.remove("err");
+  const btn = $("aiBtn"); btn.disabled = true;
+  const per = Math.max(1, Math.min(imgLimits?.maxCount || 5, 8));
+  const themeName = THEMES[S.theme].name;
+  const blog = $("blogText").value.trim().slice(0, 6000);
+  try {
+    let head = null;
+    for (let b = 0; b < slides.length; b += per) {
+      const part = slides.slice(b, b + per);
+      st.textContent = `Claude가 사진을 보는 중... (${Math.min(b + per, slides.length)}/${slides.length}장)`;
+      const blobs = await Promise.all(part.map(s => thumbBlob(s.canvas)));
+      const prompt = [
+        `너는 한국 블로그 마케터를 돕는 숏폼 영상 자막 작가야. 영상 테마: ${themeName}.`,
+        `첨부한 사진 ${part.length}장은 영상에 나오는 순서대로야 (전체 ${slides.length}장 중 ${b + 1}~${b + part.length}번).`,
+        blog ? `아래 블로그 글 내용을 근거로 써. 글에 있는 가게 이름, 메뉴, 가격, 장소, 시간은 그대로 살리고 없는 사실은 지어내지 마.\n---\n${blog}\n---` : `사진에 보이는 것만 근거로 써. 가게 이름이나 가격처럼 사진에 없는 사실은 지어내지 마.`,
+        `규칙: 각 자막은 한국어 16자 이내 한 줄, 친근한 블로그 말투, 이모지는 넣지 마. 사진마다 다른 포인트를 짚어.`,
+        b === 0 ? `JSON만 답해: {"title":"오프닝 제목 14자 이내","subtitle":"날짜·장소 등 작은 글씨 20자 이내, 모르면 빈 문자열","captions":["1번 자막", ...${part.length}개],"endPlace":"엔딩 카드 장소 이름, 모르면 빈 문자열","endInfo":"위치·영업시간·가격 한 줄, 모르면 빈 문자열","endCta":"마무리 한마디 16자 이내"}`
+                : `JSON만 답해: {"captions":["자막", ...${part.length}개]}`,
+      ].join("\n\n");
+      const out = await sample.json(prompt, { images: blobs, modelTier: "default" });
+      const caps = Array.isArray(out?.captions) ? out.captions : [];
+      part.forEach((s, j) => { if (typeof caps[j] === "string" && caps[j].trim()) s.caption = caps[j].trim().slice(0, 40); });
+      if (b === 0) head = out;
+    }
+    if (head) {
+      const set = (k, max) => { if (typeof head[k] === "string" && head[k].trim()) { S[k] = head[k].trim().slice(0, max); $(k).value = S[k]; } };
+      set("title", 30); set("subtitle", 40); set("endPlace", 30); set("endInfo", 60); set("endCta", 30);
+    }
+    afterSlidesChange();
+    st.textContent = "자막을 넣었어요. 마음에 안 드는 줄은 사진 옆 칸에서 바로 고치면 돼요.";
+  } catch (e) {
+    st.classList.add("err");
+    st.textContent = AI_ERR[e?.code] || (e?.code === "cancelled" ? "" : "자막을 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
+  } finally { btn.disabled = false; }
+};
+
+/* ---------- Templates (per-browser convenience) ---------- */
+const TPL_KEY = "clover-video-templates", DRAFT_KEY = "clover-video-draft";
+const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const pick = () => Object.fromEntries(SETTING_KEYS.map(k => [k, S[k]]));
+function persistDraft() { writeJSON(DRAFT_KEY, pick()); }
+function applySettings(o) {
+  for (const k of SETTING_KEYS) if (o && k in o) S[k] = o[k];
+  if (!THEMES[S.theme]) S.theme = "clover"; if (!RATIOS[S.ratio]) S.ratio = "9:16"; if (!FONTS[S.font]) S.font = "clean";
+  if (S.music === "upload" && !musicBuf) { /* keep choice; user picks the file again */ }
+  FIELDS.forEach(k => $(k).value = S[k] ?? "");
+  $("wmPos").value = S.wmPos; ["wmOpacity", "wmSize", "volume"].forEach(k => $(k).value = S[k]); $("filterOn").checked = !!S.filterOn;
+  $("musicUploadRow").hidden = S.music !== "upload";
+  buildChips(); setRatio(); afterSlidesChange();
+}
+function renderTpls() {
+  const box = $("tplList"); box.textContent = "";
+  const list = readJSON(TPL_KEY, []);
+  if (!list.length) { const p = document.createElement("span"); p.className = "hint"; p.textContent = "아직 저장한 설정이 없어요."; box.append(p); return; }
+  list.forEach((t, i) => {
+    const chip = document.createElement("span"); chip.className = "chip";
+    const use = document.createElement("button"); use.textContent = t.name; use.title = "이 설정 불러오기"; use.onclick = () => { applySettings(t.settings); persistDraft(); };
+    const del = document.createElement("button"); del.textContent = "✕"; del.setAttribute("aria-label", t.name + " 삭제");
+    del.onclick = () => { const l = readJSON(TPL_KEY, []); l.splice(i, 1); writeJSON(TPL_KEY, l); renderTpls(); };
+    chip.append(use, del); box.append(chip);
+  });
+}
+$("tplSave").onclick = () => {
+  const name = $("tplName").value.trim() || `${THEMES[S.theme].name} ${S.ratio}`;
+  const l = readJSON(TPL_KEY, []).filter(t => t.name !== name); l.unshift({ name, settings: pick() });
+  writeJSON(TPL_KEY, l.slice(0, 12)); $("tplName").value = ""; renderTpls();
+};
+
+/* ---------- Boot ---------- */
+async function boot() {
+  const draft = readJSON(DRAFT_KEY, null);
+  if (draft) for (const k of SETTING_KEYS) if (k in draft) S[k] = draft[k];
+  bindFields(); applySettings(S); renderTpls();
+  await loadSamples().catch(() => {});
+  ensureGlyphs();
+  document.fonts.ready.then(() => { glyphKey = ""; ensureGlyphs(); });
+
+  if (window.claude && claude.use) {
+    claude.use("downloads").then(d => { downloads = d; }).catch(() => {});
+    claude.use("sample").then(async (s) => {
+      sample = s;
+      if (!s) { $("aiStep").hidden = true; return; }
+      imgLimits = (await s.limits().catch(() => null))?.images || null;
+      if (!imgLimits) $("aiStep").hidden = true;
+    }).catch(() => { $("aiStep").hidden = true; });
+  } else $("aiStep").hidden = true;
+}
+boot();
+document.addEventListener("visibilitychange", () => { if (document.hidden && P.playing && !P.recording) pause(); });
+})();
+</script>
+
+</body></html>
