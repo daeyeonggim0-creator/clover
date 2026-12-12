@@ -320,6 +320,11 @@ def render_html(today: str, snap: list[dict]) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>고점 대비 하락률</title>
+<meta name="theme-color" content="#0f9d58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="하락률">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f9d58'/><path d='M18 30 L42 55 L58 42 L82 72' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
   :root {{ --green:#0f9d58; --blue:#2463d6; --ink:#111; --muted:#666; --line:#e3e3e3; --soft:#eaf6ee; }}
   * {{ box-sizing:border-box; }}
