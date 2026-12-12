@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고점 대비 하락률</title>
+<style>
+  :root { --green:#0f9d58; --blue:#2463d6; --ink:#111; --muted:#666; --line:#e3e3e3; --soft:#eaf6ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+         color:var(--ink); background:#f6f7f6; }
+  header { background:var(--green); color:#fff; padding:20px 18px; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:4px 0; opacity:.92; }
+  main { max-width:560px; margin:0 auto; padding:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px; }
+  .row { display:flex; justify-content:space-between; align-items:center; }
+  h2 { margin:0; font-size:19px; }
+  .badge { background:var(--soft); color:#1d5e37; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:600; }
+  .badge.strong { background:var(--blue); color:#fff; }
+  .dd { color:var(--blue); font-size:42px; font-weight:800; margin:6px 0 8px; font-variant-numeric:tabular-nums; }
+  .bar { height:10px; background:var(--soft); border-radius:999px; overflow:hidden; }
+  .bar div { height:100%; background:var(--blue); border-radius:999px; }
+  .ticks { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin:6px 0 14px; }
+  .high { background:var(--soft); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+  .label { color:var(--muted); font-size:13px; margin-bottom:4px; }
+  .value { font-size:22px; font-weight:700; }
+  .sub { color:var(--muted); font-size:12px; }
+  .price { border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:20px; }
+  .note { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  h3 { font-size:24px; margin:26px 0 6px; }
+  .hint { color:var(--muted); margin:0 0 12px; }
+  .tbl { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:16px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:9px 8px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--blue); font-weight:700; }
+  th:first-child, td.d { text-align:left; }
+  td b { color:var(--blue); display:block; }
+  td span { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>고점 대비 하락률</h1>
+  <p>매일 자동으로 종가를 받아 최고점에서 몇 % 내려왔는지 계산합니다.</p>
+  <p>오늘 2026-12-12</p>
+</header>
+<main>
+
+    <section class="card">
+      <div class="row"><h2>코스피</h2><span class="badge strong">약세장</span></div>
+      <div class="dd">-46.04%</div>
+      <div class="bar"><div style="width:100.0%"></div></div>
+      <div class="ticks"><span>0%</span><span>-10%</span><span>-20%</span><span>-30%</span><span>-40%</span></div>
+      <div class="high">
+        <div class="label">최고점 (고정)</div>
+        <div class="value">9,385.59</div>
+        <div class="sub">2026-06-19 기록</div>
+      </div>
+      <div class="label">현재가 <span class="sub">(2026-12-11 종가)</span></div>
+      <div class="price">5,064.32</div>
+      <p class="note">고점까지 +85.33% 올라야 회복 · 차이 4,321.27</p>
+    </section>
+    <section class="card">
+      <div class="row"><h2>코스닥</h2><span class="badge strong">약세장</span></div>
+      <div class="dd">-42.42%</div>
+      <div class="bar"><div style="width:100.0%"></div></div>
+      <div class="ticks"><span>0%</span><span>-10%</span><span>-20%</span><span>-30%</span><span>-40%</span></div>
+      <div class="high">
+        <div class="label">최고점 (고정)</div>
+        <div class="value">1,229.42</div>
+        <div class="sub">2026-06-19 기록</div>
+      </div>
+      <div class="label">현재가 <span class="sub">(2026-12-11 종가)</span></div>
+      <div class="price">707.88</div>
+      <p class="note">고점까지 +73.68% 올라야 회복 · 차이 521.54</p>
+    </section>
+    <section class="card">
+      <div class="row"><h2>S&amp;P 500</h2><span class="badge">하락</span></div>
+      <div class="dd">-9.92%</div>
+      <div class="bar"><div style="width:24.8%"></div></div>
+      <div class="ticks"><span>0%</span><span>-10%</span><span>-20%</span><span>-30%</span><span>-40%</span></div>
+      <div class="high">
+        <div class="label">최고점 (고정)</div>
+        <div class="value">7,844.52</div>
+        <div class="sub">2026-10-06 기록</div>
+      </div>
+      <div class="label">현재가 <span class="sub">(2026-12-11 종가)</span></div>
+      <div class="price">7,066.17</div>
+      <p class="note">고점까지 +11.02% 올라야 회복 · 차이 778.35</p>
+    </section>
+    <section class="card">
+      <div class="row"><h2>나스닥 종합</h2><span class="badge">조정 구간</span></div>
+      <div class="dd">-14.91%</div>
+      <div class="bar"><div style="width:37.3%"></div></div>
+      <div class="ticks"><span>0%</span><span>-10%</span><span>-20%</span><span>-30%</span><span>-40%</span></div>
+      <div class="high">
+        <div class="label">최고점 (고정)</div>
+        <div class="value">27,722.75</div>
+        <div class="sub">2026-10-06 기록</div>
+      </div>
+      <div class="label">현재가 <span class="sub">(2026-12-11 종가)</span></div>
+      <div class="price">23,587.96</div>
+      <p class="note">고점까지 +17.53% 올라야 회복 · 차이 4,134.79</p>
+    </section>
+  <h3>날짜별 기록</h3>
+  <p class="hint">저장한 날의 하락률은 그날 기준 고점으로 계산된 값입니다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>날짜</th><th>코스피</th><th>코스닥</th><th>S&amp;P 500</th><th>나스닥</th></tr></thead>
+    <tbody><tr><td class='d'>2026-12-12</td><td><b>-46.04%</b><span>5,064.32</span></td><td><b>-42.42%</b><span>707.88</span></td><td><b>-9.92%</b><span>7,066.17</span></td><td><b>-14.91%</b><span>23,587.96</span></td></tr></tbody>
+  </table></div>
+</main>
+</body>
+</html>
